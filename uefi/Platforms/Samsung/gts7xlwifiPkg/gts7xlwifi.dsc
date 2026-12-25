@@ -30,7 +30,7 @@
   # 1 = SM8250-AB
   # 2 = SM8250-AC
   #
-  SOC_TYPE                       = 0
+  SOC_TYPE                       = 1
 
 !include KonaPkg/KonaPkg.dsc.inc
 
@@ -82,4 +82,4 @@
   #
   # ACPI Tables
   #
-  #gts7xlwifi/AcpiTables.inf
+  gts7xlwifi/AcpiTables.inf

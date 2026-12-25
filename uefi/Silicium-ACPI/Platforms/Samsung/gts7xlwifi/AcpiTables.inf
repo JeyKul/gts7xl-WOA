@@ -1,0 +1,16 @@
+[Defines]
+  INF_VERSION                    = 0x00010005
+  BASE_NAME                      = AcpiTables
+  FILE_GUID                      = 3E1B6A4C-9F2D-4C71-8E55-2A7F0C9B6D10
+  MODULE_TYPE                    = USER_DEFINED
+  VERSION_STRING                 = 1.0
+
+[Binaries]
+  # First boot: Kona's minimal DSDT (SoC only), board devices to follow
+  ASL|Kona/DSDT_Minimal.aml
+  ASL|Common/SSDT.aml
+  ASL|Kona/APIC.aml
+  ASL|Kona/DBG2.aml
+  ASL|Kona/FACP.aml
+  ASL|Kona/GTDT.aml
+  ASL|Kona/PPTT.aml

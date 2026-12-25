@@ -2,6 +2,14 @@
 
 Short dated findings, newest first. Status lives in README.md.
 
+## 2026-12-26: ACPI, Samsung GPT safety, SanPolicy
+
+- First Windows attempts hung right after bootmgfw.efi started (DEBUG "ConvertPages: failed to find range 10000000-102CDFFF / 102000-102FFF" are harmless: LoadImage tries the PE's preferred address below DDR, then AllocateAnyPages). Cause: no ACPI at all (AcpiTableDxe/AcpiPlatformDxe/tables commented out in the r8q-derived .fdf), and DtPlatformDxe present, which with PcdDefaultDtPref=TRUE publishes the DT instead of ACPI. Now: Silicium-ACPI Kona/DSDT_Minimal + Common/SSDT + Kona APIC/DBG2/FACP/GTDT/PPTT (uefi/Silicium-ACPI/...), DtPlatformDxe off, SOC_TYPE 1 (865+).
+- Lunarixus' gts7Pkg commit: "UFSDxe needs patching", "Will brick your UFS if you don't fix the GPT first". Project-Silicium Guides (Vendors/Samsung/Modding-UFS, SoCs/Snapdragon/Fixing-UFS-LUNs): Windows sees Samsung's LUNs offline (all four LUNs share one disk GUID); onlining them makes Windows rewrite their GPT ("one large unformatted partition") and a reboot then bricks; gdisk r/c/w + j/k gap fixes. gptfdisk shows those j/k gaps on all four LUNs here.
+- Checked after three UEFI boots: primary GPTs of sdb/sdc/sdd identical to the October backup, backups valid at the last sector; 55 partitions incl. all bootloader/firmware ones hash-identical to October (changed only expected ones + btd).
+- Chosen: no writes to the bootloader LUNs. sda got its own disk GUID (entries unchanged), BCD updated; offline SYSTEM hive SanPolicy 1 (OnlineAll, image default!) -> 4 (OfflineAll), so Windows keeps every non-boot disk offline/read-only. Hive edited with ntfscat / hivexregedit --merge / ntfscp (no mount, no root).
+- The 4.19 TWRP's mass storage returns Medium Error on the 4K UFS partitions; the mainline USB 3 TWRP works.
+
 ## 2026-12-25 night: Windows installed offline (from Linux, no root)
 
 - With the user in the `disk` group, the USB 3 TWRP's mass-storage LUNs (/dev/disk/by-id/usb-Linux_File-Stor_Gadget_<serial>-0:0 = win, -0:1 = esp) are writable without root.

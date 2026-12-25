@@ -91,16 +91,18 @@ READ_LOCK_STATUS   = TRUE
   INF SiliciumPkg/Drivers/SmBiosTableDxe/SmBiosTableDxe.inf
 
   # ACPI
-  #INF MdeModulePkg/Universal/Acpi/AcpiTableDxe/AcpiTableDxe.inf
-  #INF MdeModulePkg/Universal/Acpi/AcpiPlatformDxe/AcpiPlatformDxe.inf
-  #INF RuleOverride = ACPITABLE gts7xlwifi/AcpiTables.inf
+  INF MdeModulePkg/Universal/Acpi/AcpiTableDxe/AcpiTableDxe.inf
+  INF MdeModulePkg/Universal/Acpi/AcpiPlatformDxe/AcpiPlatformDxe.inf
+  INF RuleOverride = ACPITABLE gts7xlwifi/AcpiTables.inf
 
   # Device Tree
-  INF EmbeddedPkg/Drivers/DtPlatformDxe/DtPlatformDxe.inf
-  FILE FREEFORM = 25462CDA-221F-47DF-AC1D-259CFAA4E326 {
-    SECTION RAW = gts7xlwifiPkg/FdtBlob/sm8250-samsung-gts7xlwifi.dtb
-    SECTION UI = "Device Tree"
-  }
+  # Off: with it the firmware prefers the device tree (PcdDefaultDtPref) and
+  # never installs the ACPI tables Windows needs
+  #INF EmbeddedPkg/Drivers/DtPlatformDxe/DtPlatformDxe.inf
+  #FILE FREEFORM = 25462CDA-221F-47DF-AC1D-259CFAA4E326 {
+  #  SECTION RAW = gts7xlwifiPkg/FdtBlob/sm8250-samsung-gts7xlwifi.dtb
+  #  SECTION UI = "Device Tree"
+  #}
 
   !include QcomPkg/Extra.fdf.inc
 
