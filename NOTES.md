@@ -2,6 +2,13 @@
 
 Short dated findings, newest first. Status lives in README.md.
 
+## 2026-12-25 late: partitions, USB 3 TWRP, install media
+
+- Repartitioned LUN 0 (sda, 4K sectors) from TWRP with a full sgdisk (gptfdisk + glibc libs, run via ld-linux): 36 userdata 3136000-5233151 (8 GiB, type and unique GUID 1B81E7E6-... kept, ext4), 37 esp 5233152-5364223 (512 MiB, EF00, FAT32 4K sectors, 1 sector/cluster), 38 win 5364224-62458874 (217.8 GiB, 0700, still unformatted). Entries 1-35 checksum unchanged, sgdisk -v clean. Old GPT: research/tablet-backup/sda-gpt-before-windows.bin. Kept data: research/tablet-backup/tablet-userdata-keep-20261225.tar (fp chroot with stock vendor libs, extracted firmware, sensor/S Pen state).
+- Mainline TWRP with today's kernel (USB 3): out of gts7xl-mainline: build-twrp kernel (kernel-config.sh) + old twrp-mainline ramdisk; research/twrp-usb3/twrp-mainline-usb3.img. Currently flashed in `boot` (recovery still has the 4.19 TWRP). adb at super-speed. `setprop sys.usb.config mass_storage,adb` with lun.0=/dev/block/sda38 (win), lun.1=/dev/block/sda37 (esp): PC sees two 4K-sector USB drives.
+- Media: official Win11 ARM64 24H2 26100.4349 de-de consumer ESD from MCT products.cab (sha1 cd79755f...), downloading to research/media/.
+- Next: format win NTFS, dism /apply-image, bcdboot X:\Windows /s S: /f UEFI (win11 VM with USB passthrough, or Linux wimlib + a hand-made BCD), then flash Mu-gts7xlwifi.img to boot. testsigning/nointegritychecks later for drivers.
+
 ## 2026-12-25 night: first UEFI boot
 
 - Mu-Silicium (afbb34f, Mu_Basecore at its pinned e6a6ed8; stuart_update for onecrypto-bin/Mu-Basetools; venv for the build) builds gts7xlwifiPkg (r8qPkg derivative, KonaPkg) to a 1.9 MB header v1 boot image (load layout identical to the Linux boot images).

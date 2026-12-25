@@ -2,3 +2,5 @@
 *.img
 research/*.diff
 uefi/Platforms/Samsung/gts7xlwifiPkg/FdtBlob/*.dtb
+research/tablet-backup/
+research/media/
