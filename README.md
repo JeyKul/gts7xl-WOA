@@ -4,13 +4,17 @@ Windows 11 on ARM for the **Samsung Galaxy Tab S7+ Wi-Fi** (SM-T970, `gts7xlwifi
 
 Sister project of [gts7xl-mainline](https://github.com/JeyKul/gts7xl-mainline) (mainline Linux on the same tablet); everything learned about the hardware there is reused here.
 
-> Nothing works yet. Step one is getting a UEFI to boot on the tablet.
+> **UEFI boots** (Mu-Silicium, 2026-12-25): its menu shows on the panel. Next: Windows install media.
 
 ## Plan
 
 1. **Boot a UEFI.** [Mu-Silicium](https://github.com/Project-Silicium/Mu-Silicium) with a `gts7xlwifi` platform on the existing `KonaPkg` (SM8250). The tablet's bootloader (ABL) boots what is in `boot`: a header v1 Android boot image, the same way the Linux kernel is booted in gts7xl-mainline. Goal: Mu-Silicium's boot screen on the panel, then the UEFI shell/menu.
 2. **Windows PE / installer** from USB or mass storage, on a Windows partition carved out of `userdata` (plan to be written before anything is repartitioned).
 3. **Drivers**: Kona BSP from [WOA-Project](https://github.com/WOA-Project), then the device: STM FTS touch (`fts5cu56a`, as on the Z Fold3), MAX77705 USB-C/charger, Wacom pen, CS35L41 speakers, panel brightness. GPU (Adreno 650) last.
+
+## Building the UEFI
+
+Copy `uefi/` over a [Mu-Silicium](https://github.com/Project-Silicium/Mu-Silicium) checkout, add your tablet's own binaries (`Binaries/gts7xlwifi`, extracted from the stock firmware) and device tree (`Resources/DTBs/gts7xlwifi.dtb`), then `python3 build_uefi.py -d gts7xlwifi`. Flash `Mu-gts7xlwifi.img` to `boot` (from Linux or TWRP, after backing `boot` up).
 
 ## Safety
 

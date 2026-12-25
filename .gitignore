@@ -1,0 +1,4 @@
+# built images and anything extracted from the tablet
+*.img
+research/*.diff
+uefi/Platforms/Samsung/gts7xlwifiPkg/FdtBlob/*.dtb
