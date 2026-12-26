@@ -6,3 +6,7 @@ research/tablet-backup/
 research/media/
 research/bcd/
 research/gpt-check/
+research/lunarixus/
+research/winlogs-*/
+research/gtsdiag-*.txt
+__pycache__/

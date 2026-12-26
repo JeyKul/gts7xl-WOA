@@ -4,7 +4,18 @@ Windows 11 on ARM for the **Samsung Galaxy Tab S7+ Wi-Fi** (SM-T970, `gts7xlwifi
 
 Sister project of [gts7xl-mainline](https://github.com/JeyKul/gts7xl-mainline) (mainline Linux on the same tablet); everything learned about the hardware there is reused here.
 
-> **UEFI boots** (Mu-Silicium, 2026-12-25): its menu shows on the panel. Next: Windows install media.
+> **Windows 11 boots to the desktop** (2026-12-26): Windows 11 Pro 26100 ARM64 from UFS, 8 CPUs, auto-logon, no touch/USB/Wi-Fi yet (big cores at minimum clock, framebuffer display). Next: input, clocks, the Kona driver set.
+
+## Status
+
+| Part | State |
+|---|---|
+| UEFI (Mu-Silicium, `KonaPkg`) | ✅ boots, ACPI and a memory map that Windows accepts |
+| Windows kernel | ✅ boots |
+| UFS storage | ✅ inbox `storufs.sys` on a `QCOM24A5` node, all 4 LUNs seen; LUN 0 online, LUNs 1–3 offline and read-only |
+| Display | 🟡 UEFI framebuffer (Basic Display) |
+| CPU | 🟡 all 8 cores, but the big cores stay at the UEFI's minimum clock |
+| Touch, S Pen, USB, Wi-Fi, audio, battery | ❌ no drivers yet |
 
 ## Plan
 
@@ -19,6 +30,20 @@ Copy `uefi/` over a [Mu-Silicium](https://github.com/Project-Silicium/Mu-Siliciu
 ## Safety
 
 Same rules as gts7xl-mainline: only `boot`, `dtbo` and `userdata` are ever written, each backed up first. `efs`, `sec_efs`, `persist`, `modem*`, bootloader partitions, `vbmeta*` are never touched. TWRP stays in `recovery` as the way back. Firmware blobs come from the tablet's own partitions and are not published.
+
+## Samsung UFS: why Windows "bricks" these tablets
+
+Samsung's GPTs break two assumptions Windows makes:
+
+- **Duplicate IDs.** Samsung uses the type GUID `0FC63DAF-8483-4772-8E79-3D69D8477DE4` as the *unique* GUID of 11 partitions on LUN 0 (and 2 on LUN 3), and LUNs 1–3 share one disk GUID (LUNs 1 and 2 are identical copies). Windows sees a signature conflict and sets the disks offline, **including its own boot disk** (`INACCESSIBLE_BOOT_DEVICE`, parameter 2 `0xC0000034`). Clicking "Online" makes Windows rewrite the IDs itself. That is the brick the guides warn about.
+- **Small partition tables.** 40 entries on LUN 0 (4 on LUNs 1 and 2); the spec minimum is 128. Space for 128 is already reserved, which is the gdisk `j`/`k` "gap".
+
+What this port does, on **LUN 0 only**, from TWRP with `sgdisk`, after a backup:
+
+1. `sgdisk --resize-table=128` (no partition moves).
+2. `sgdisk -u N:R` for the 11 duplicated entries (only their unique GUID changes; no partition data is touched).
+
+The bootloader LUNs 1–3 are never written. Windows keeps them offline and read-only (`SanPolicy=4`, `NoAutoMount=1`). **Never "Online" or "Initialize" disks 1–3 in Disk Management.**
 
 ## Prior work and references
 

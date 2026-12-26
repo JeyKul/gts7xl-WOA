@@ -42,20 +42,22 @@
   INF Binaries/gts7xlwifi/QcomPkg/Drivers/PdcDxe/PdcDxe.inf
 
   INF MdeModulePkg/Universal/Disk/DiskIoDxe/DiskIoDxe.inf
-  INF MdeModulePkg/Universal/Disk/PartitionDxe/PartitionDxe.inf
+  # Samsung's own PartitionDxe: does not "repair" the LUN GPTs (Lunarixus gts7Pkg)
+  INF Binaries/gts7xlwifi/MdeModulePkg/Universal/Disk/PartitionDxe/PartitionDxe.inf
   INF FatPkg/EnhancedFatDxe/Fat.inf
   INF MdeModulePkg/Universal/Disk/UnicodeCollation/EnglishDxe/EnglishDxe.inf
 
   INF Binaries/gts7xlwifi/QcomPkg/Drivers/DALSYSDxe/DALSYSDxe.inf
   INF Binaries/gts7xlwifi/QcomPkg/Drivers/ClockDxe/ClockDxe.inf
   INF Binaries/gts7xlwifi/QcomPkg/Drivers/VcsDxe/VcsDxe.inf
-  INF Binaries/gts7xlwifi/QcomPkg/Drivers/HALIOMMUDxe/HALIOMMUDxe.inf
+  INF Binaries/pipa/QcomPkg/Drivers/HALIOMMUDxe/HALIOMMUDxe.inf
   INF Binaries/gts7xlwifi/QcomPkg/Drivers/HWIODxe/HWIODxe.inf
   INF Binaries/gts7xlwifi/QcomPkg/Drivers/GpiDxe/GpiDxe.inf
   INF Binaries/gts7xlwifi/QcomPkg/Drivers/I2CDxe/I2CDxe.inf
   INF Binaries/gts7xlwifi/QcomPkg/Drivers/SPMIDxe/SPMIDxe.inf
   INF Binaries/gts7xlwifi/QcomPkg/Drivers/SdccDxe/SdccDxe.inf
-  INF Binaries/gts7xlwifi/QcomPkg/Drivers/UFSDxe/UFSDxe.inf
+  # The stock UFSDxe hangs Windows Boot Manager; the Poco F3 (alioth, SM8250) one works (Lunarixus)
+  INF Binaries/alioth/QcomPkg/Drivers/UFSDxe/UFSDxe.inf
   INF Binaries/gts7xlwifi/QcomPkg/Drivers/TLMMDxe/TLMMDxe.inf
   INF Binaries/gts7xlwifi/QcomPkg/Drivers/FeatureEnablerDxe/FeatureEnablerDxe.inf
 

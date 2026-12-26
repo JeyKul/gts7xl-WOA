@@ -79,6 +79,7 @@
   ConfigurationMapLib|gts7xlwifiPkg/Library/ConfigurationMapLib/ConfigurationMapLib.inf
 
 [Components]
+  gts7xlwifiPkg/Application/GtsDiag/GtsDiag.inf
   #
   # ACPI Tables
   #
