@@ -80,6 +80,7 @@
 
 [Components]
   gts7xlwifiPkg/Application/GtsDiag/GtsDiag.inf
+  gts7xlwifiPkg/Application/TouchProbe/TouchProbe.inf
   #
   # ACPI Tables
   #
