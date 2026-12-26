@@ -59,6 +59,107 @@ Log (CONST CHAR8 *Fmt, ...)
   }
 }
 
+
+/* ---- minimal RPMh client (after Linux drivers/soc/qcom/cmd-db.c + rpmh-rsc.c) ---- */
+#define CMD_DB_BASE   0x80860000UL
+#define RSC_DRV2_BASE 0x18220000UL
+#define TCS_BASE      (RSC_DRV2_BASE + 0xD00)
+#define TCS_ID        1               /* second ACTIVE TCS: leave TCS 0 to RpmhDxe */
+
+STATIC UINT32 mTcsStride, mCmdStride, mRegCtl, mRegSts, mRegCmdEn, mRegWait, mRegMsg, mRegAddr, mRegData, mRegCmdSts;
+
+STATIC UINT32 Rd32 (UINTN A) { return *(volatile UINT32 *)A; }
+STATIC VOID   Wr32 (UINTN A, UINT32 V) { *(volatile UINT32 *)A = V; __asm__ volatile ("dsb sy" ::: "memory"); }
+
+STATIC UINT32
+CmdDbAddr (CONST CHAR8 *Name)
+{
+  UINT8  *Db = (UINT8 *)CMD_DB_BASE;
+  UINTN  i, j;
+
+  if (!(Db[4] == 0xdb && Db[5] == 0x30 && Db[6] == 0x03 && Db[7] == 0x0c)) {
+    Log ("cmd-db: bad magic %02x %02x %02x %02x\n", Db[4], Db[5], Db[6], Db[7]);
+    return 0;
+  }
+  for (i = 0; i < 8; i++) {
+    UINT8  *Rsc   = Db + 8 + i * 16;
+    UINT16 Slv    = *(UINT16 *)(Rsc + 0);
+    UINT16 HdrOff = *(UINT16 *)(Rsc + 2);
+    UINT16 Cnt    = *(UINT16 *)(Rsc + 6);
+    UINT8  *Ent   = Db + 144 + HdrOff;
+
+    if (Slv == 0)
+      continue;
+    for (j = 0; j < Cnt; j++, Ent += 24) {
+      CHAR8 Id[9];
+
+      CopyMem (Id, Ent, 8);
+      Id[8] = 0;
+      if (AsciiStrCmp (Id, Name) == 0)
+        return *(UINT32 *)(Ent + 16);
+    }
+  }
+  return 0;
+}
+
+STATIC EFI_STATUS
+RpmhWrite (UINT32 *Addr, UINT32 *Data, UINTN N)
+{
+  UINTN  T = TCS_BASE + mTcsStride * TCS_ID, j, Wait;
+  UINT32 Mask = 0, Ctl;
+
+  if (Rd32 (T + mRegSts) == 0) {
+    Log ("  TCS %u busy (status 0)\n", TCS_ID);
+    return EFI_NOT_READY;
+  }
+  Wr32 (T + mRegCmdEn, 0);
+  for (j = 0; j < N; j++) {
+    Wr32 (T + mRegMsg  + mCmdStride * j, 0x10108);   /* LEN 8 | WRITE | RESP_REQ */
+    Wr32 (T + mRegAddr + mCmdStride * j, Addr[j]);
+    Wr32 (T + mRegData + mCmdStride * j, Data[j]);
+    Mask |= 1u << j;
+  }
+  Wr32 (T + mRegWait, Mask);
+  Wr32 (T + mRegCmdEn, Mask);
+  Ctl = Rd32 (T + mRegCtl) & ~(1u << 24);
+  Wr32 (T + mRegCtl, Ctl);
+  Ctl &= ~(1u << 16);
+  Wr32 (T + mRegCtl, Ctl);
+  Wr32 (T + mRegCtl, 1u << 16);
+  Wr32 (T + mRegCtl, (1u << 16) | (1u << 24));
+
+  for (Wait = 0; Wait < 1000; Wait++) {          /* up to 100 ms */
+    BOOLEAN Done = TRUE;
+
+    for (j = 0; j < N; j++)
+      if (!(Rd32 (T + mRegCmdSts + mCmdStride * j) & (1u << 16)))
+        Done = FALSE;
+    if (Done)
+      break;
+    gBS->Stall (100);
+  }
+  for (j = 0; j < N; j++)
+    Log ("  cmd %u addr %05x data %u status %x\n", j, Addr[j], Data[j], Rd32 (T + mRegCmdSts + mCmdStride * j));
+  Wr32 (TCS_BASE + 0x08, 1u << TCS_ID);           /* IRQ clear */
+  Wr32 (T + mRegCmdEn, 0);
+  Wr32 (T + mRegCtl, 0);
+  return Wait < 1000 ? EFI_SUCCESS : EFI_TIMEOUT;
+}
+
+STATIC VOID
+RpmhLdoOn (CONST CHAR8 *Res, UINT32 Mv)
+{
+  UINT32 A = CmdDbAddr (Res);
+  UINT32 Addr[2], Data[2];
+
+  Log ("%a: cmd-db addr %05x\n", Res, A);
+  if (A == 0)
+    return;
+  Addr[0] = A + 0x0; Data[0] = Mv;   /* VRM voltage (mV) */
+  Addr[1] = A + 0x4; Data[1] = 1;    /* VRM enable */
+  Log ("%a: vote %u mV + enable: %r\n", Res, Mv, RpmhWrite (Addr, Data, 2));
+}
+
 STATIC VOID
 Ldo (PM_VREG_PROTOCOL *P, UINT32 Id, CONST CHAR8 *Name)
 {
@@ -97,12 +198,22 @@ TouchProbeMain (IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE *SystemTable)
     Log ("before:\n");
     Ldo (Vreg, PM_LDO_13, "L13A");
     Ldo (Vreg, PM_LDO_14, "L14A");
-    /* VregSetLevel hung on the first try: only enable, levels stay as the bootloader left them */
-    Log ("enable L14A ...\n");
-    Log ("enable L14A: %r\n", Vreg->VregControl (0, PM_LDO_14, TRUE));
-    Ldo (Vreg, PM_LDO_14, "L14A");
-    Log ("enable L13A ...\n");
-    Log ("enable L13A: %r\n", Vreg->VregControl (0, PM_LDO_13, TRUE));
+    /* Samsung's VREG writes hang (RPMh-owned LDOs): vote through RPMh directly */
+    {
+      UINT32 Id = Rd32 (RSC_DRV2_BASE), Cfg = Rd32 (RSC_DRV2_BASE + 0x0C);
+
+      Log ("RSC id %08x (v%u.%u) config %08x\n", Id, (Id >> 16) & 0xff, (Id >> 8) & 0xff, Cfg);
+      mTcsStride = 672;
+      if (((Id >> 16) & 0xff) >= 3) {
+        mCmdStride = 24; mRegWait = 0x20; mRegCtl = 0x24; mRegSts = 0x28; mRegCmdEn = 0x2C;
+        mRegMsg = 0x34; mRegAddr = 0x38; mRegData = 0x3C; mRegCmdSts = 0x40;
+      } else {
+        mCmdStride = 20; mRegWait = 0x10; mRegCtl = 0x14; mRegSts = 0x18; mRegCmdEn = 0x1C;
+        mRegMsg = 0x30; mRegAddr = 0x34; mRegData = 0x38; mRegCmdSts = 0x3C;
+      }
+      RpmhLdoOn ("ldoa14", 1800);
+      RpmhLdoOn ("ldoa13", 3304);
+    }
     gBS->Stall (300 * 1000);
     Log ("after:\n");
     Ldo (Vreg, PM_LDO_13, "L13A");
